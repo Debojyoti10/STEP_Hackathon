@@ -16,6 +16,10 @@ A comprehensive music playlist management engine built with advanced data struct
 - **🔄 Advanced Sorting** - Multiple algorithms (Merge, Quick, Heap) with performance comparison
 - **📊 Real-time Analytics** - Live dashboard with system optimization
 
+### Specialized Features (NEW)
+- **🚫 Artist Blocklist** - HashSet implementation for O(1) artist filtering across all playlists
+- **📏 Duration Visualizer** - Min/Max Heap tracking with real-time aggregation for playlist analytics
+
 ### Engineering Highlights
 - **Type Safety** - Full type annotations with Python 3.11+
 - **Modular Architecture** - Clean separation of concerns
@@ -37,7 +41,10 @@ PlayWise/
 ├── 🔄 playlist_sorter.py         # Multiple sorting algorithms
 ├── 📊 system_snapshot.py         # Real-time analytics dashboard
 ├── 🎛️ playwise_engine.py         # Main integration engine
-├── 📚 TECHNICAL_DESIGN_DOC.md    # Detailed technical documentation
+├── � artist_blocklist.py        # HashSet-based artist filtering
+├── 📏 duration_visualizer.py     # Min/Max heap duration analytics
+├── 🎯 specialized_features_demo.py # Specialized features demonstration
+├── �📚 TECHNICAL_DESIGN_DOC.md    # Detailed technical documentation
 └── 📖 README.md                  # This file
 ```
 
@@ -55,6 +62,9 @@ cd playwise-engine
 
 # Run the complete demonstration
 python main.py
+
+# Run specialized features demonstration
+python specialized_features_demo.py
 ```
 
 ### Dependencies
@@ -90,6 +100,13 @@ engine.play_song(playlist_id, 0)
 # Sort playlist by rating
 engine.sort_playlist(playlist_id, SortCriteria.RATING, SortOrder.DESCENDING)
 
+# Block an artist (specialized feature)
+engine.block_artist("Problematic Artist", "Inappropriate content")
+
+# Get duration analytics (specialized feature)
+duration_summary = engine.get_playlist_duration_summary(playlist_id)
+print(f"Total duration: {duration_summary['total_duration_formatted']}")
+
 # Get analytics
 stats = engine.get_system_statistics()
 print(f"Total songs: {stats['playlists']['total_songs']}")
@@ -111,6 +128,12 @@ results = engine.compare_sort_algorithms(playlist_id, SortCriteria.TITLE)
 
 # Export system dashboard
 dashboard = engine.get_dashboard_data()
+
+# Get blocked artists list (specialized feature)
+blocked_artists = engine.get_blocked_artists()
+
+# Find songs by duration range (specialized feature)
+short_songs = engine.find_songs_by_duration_range(0, 180)  # Songs under 3 minutes
 ```
 
 ## 📊 Performance Analysis
@@ -125,6 +148,10 @@ dashboard = engine.get_dashboard_data()
 | Find by Rating | Binary Search Tree | O(log n) average | O(h) |
 | Lookup Song | HashMap | O(1) average | O(1) |
 | Sort Playlist | Various | O(n log n) | O(n) - O(1) |
+| **Block Artist** | **HashSet** | **O(1)** | **O(1)** |
+| **Check Blocked** | **HashSet** | **O(1)** | **O(1)** |
+| **Add to Duration Tracker** | **Min/Max Heap** | **O(log n)** | **O(1)** |
+| **Get Shortest/Longest Song** | **Min/Max Heap** | **O(1)** | **O(1)** |
 
 ## 🎯 Data Structures Deep Dive
 
@@ -147,6 +174,16 @@ dashboard = engine.get_dashboard_data()
 - **Purpose**: Instant song access by ID or title
 - **Advantages**: O(1) average case lookup, multiple indexing
 - **Use Case**: Search functionality, quick song retrieval
+
+### 5. HashSet (Artist Blocklist) - NEW
+- **Purpose**: Efficient artist filtering across all playlists
+- **Advantages**: O(1) membership checking, automatic content filtering
+- **Use Case**: Content moderation, user preferences, parental controls
+
+### 6. Min/Max Heap (Duration Visualizer) - NEW
+- **Purpose**: Real-time tracking of song duration extremes
+- **Advantages**: O(1) access to shortest/longest songs, O(log n) updates
+- **Use Case**: Playlist optimization, duration analytics, smart recommendations
 
 ## 🔄 Sorting Algorithms
 
@@ -191,6 +228,8 @@ python main.py
 - ✅ Song lookup (by ID, title, artist, partial match)
 - ✅ Sorting algorithms (all algorithms, multiple criteria)
 - ✅ System analytics (statistics, dashboard, optimization)
+- ✅ **Artist blocklist (block, unblock, filtering during operations)**
+- ✅ **Duration visualization (extremes, statistics, distribution)**
 
 ## 🏗️ Architecture Design
 

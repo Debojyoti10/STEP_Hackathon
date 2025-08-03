@@ -12,6 +12,10 @@ It showcases all the data structures and algorithms implemented for the hackatho
 5. Playlist Sorter (Multiple algorithms) - O(n log n) sorting
 6. System Snapshot (Analytics) - Real-time dashboard
 
+SPECIALIZED FEATURES (NEW):
+7. Artist Blocklist (HashSet) - O(1) artist filtering
+8. Duration Visualizer (Min/Max Heaps) - Real-time duration analytics
+
 Architecture & Engineering Documentation:
 - All functions annotated with time/space complexity
 - Modular design with clear separation of concerns
@@ -508,6 +512,14 @@ def main():
     print("4. Song Lookup - HashMap (O(1) access)")
     print("5. Sorting Algorithms - Merge/Quick/Heap Sort")
     print("6. System Analytics - Real-time Dashboard")
+    print("7. Artist Blocklist - HashSet (O(1) filtering)")
+    print("8. Duration Visualizer - Min/Max Heaps")
+    
+    print("\n🆕 SPECIALIZED FEATURES DEMO AVAILABLE:")
+    print("Run 'python specialized_features_demo.py' for detailed demonstration of:")
+    print("   - Artist Blocklist System (HashSet implementation)")
+    print("   - Play Duration Visualizer (Min/Max Heap + Aggregation)")
+    print("   - Integrated filtering and analytics")
     
     try:
         # Run all demonstrations
@@ -529,6 +541,8 @@ def main():
         print("- Song Lookup HashMap: O(1) average case")
         print("- Sorting Algorithms: O(n log n) for all implemented sorts")
         print("- System Analytics: O(n) for comprehensive stats")
+        print("- Artist Blocklist: O(1) for block/unblock/check operations")
+        print("- Duration Visualizer: O(log n) for add/remove, O(1) for extremes")
         
         print("\n🏗️ ENGINEERING HIGHLIGHTS:")
         print("- Modular architecture with clear separation of concerns")

@@ -29,6 +29,8 @@ from song_rating_tree import SongRatingTree
 from song_lookup import SongLookup
 from playlist_sorter import PlaylistSorter, SortCriteria, SortOrder
 from system_snapshot import SystemSnapshot
+from artist_blocklist import ArtistBlocklist
+from duration_visualizer import PlayDurationVisualizer
 
 class PlayWiseEngine:
     """
@@ -69,6 +71,10 @@ class PlayWiseEngine:
         self.song_lookup = SongLookup()
         self.sorter = PlaylistSorter()
         self.system_snapshot = SystemSnapshot()
+        
+        # Specialized Components (New Features)
+        self.artist_blocklist = ArtistBlocklist()
+        self.duration_visualizer = PlayDurationVisualizer()
         
         # Register components with snapshot system
         self.system_snapshot.register_components(
@@ -120,7 +126,7 @@ class PlayWiseEngine:
     def add_song_to_playlist(self, playlist_id: str, title: str, artist: str, 
                            duration: int, position: Optional[int] = None) -> Optional[str]:
         """
-        Add song to specified playlist.
+        Add song to specified playlist with artist blocklist checking.
         
         Time Complexity: O(n) where n is position (O(1) for append)
         Space Complexity: O(1)
@@ -139,6 +145,12 @@ class PlayWiseEngine:
             print(f"❌ Playlist {playlist_id} not found")
             return None
         
+        # Check artist blocklist (O(1) HashSet lookup)
+        if self.artist_blocklist.is_blocked(artist):
+            print(f"🚫 Artist '{artist}' is blocked. Song '{title}' not added.")
+            self.artist_blocklist.increment_filtered_count()
+            return None
+        
         # Create new song
         song_id = str(uuid.uuid4())
         song = Song(song_id, title, artist, duration)
@@ -150,6 +162,9 @@ class PlayWiseEngine:
         if success:
             # Add to lookup system
             self.song_lookup.add_song(song)
+            
+            # Add to duration visualizer (O(log n) heap operations)
+            self.duration_visualizer.add_song(song)
             
             # Sync lookup with playlist
             self.song_lookup.sync_with_playlist(playlist.get_songs())
@@ -192,6 +207,9 @@ class PlayWiseEngine:
             
             # Remove from rating tree
             self.rating_tree.delete_song(removed_song.song_id)
+            
+            # Remove from duration visualizer (O(log n) with lazy deletion)
+            self.duration_visualizer.remove_song(removed_song.song_id)
             
             self._log_operation("remove_song", {
                 "playlist_id": playlist_id,
@@ -267,7 +285,7 @@ class PlayWiseEngine:
     
     def play_song(self, playlist_id: str, index: int) -> bool:
         """
-        Play song and add to history stack.
+        Play song and add to history stack with artist blocklist checking.
         
         Time Complexity: O(n) for playlist lookup + O(1) for history
         Space Complexity: O(1)
@@ -286,6 +304,12 @@ class PlayWiseEngine:
         song = playlist.get_song_at_index(index)
         
         if song:
+            # Check artist blocklist before playing (O(1) HashSet lookup)
+            if self.artist_blocklist.is_blocked(song.artist):
+                print(f"🚫 Cannot play '{song.title}' - Artist '{song.artist}' is blocked")
+                self.artist_blocklist.increment_filtered_count()
+                return False
+            
             # Mark as played and add to history
             self.playback_history.add_played_song(song)
             
@@ -753,6 +777,298 @@ class PlayWiseEngine:
         
         print(f"📌 Set '{self.playlists[playlist_id].name}' as current playlist")
         return True
+    
+    # =================================================================
+    # SPECIALIZED FEATURES
+    # =================================================================
+    
+    # Artist Blocklist Management (HashSet - O(1) operations)
+    
+    def block_artist(self, artist_name: str, reason: Optional[str] = None) -> bool:
+        """
+        Add an artist to the blocklist.
+        
+        Time Complexity: O(1) - HashSet insertion
+        Space Complexity: O(1)
+        
+        Args:
+            artist_name: Name of artist to block
+            reason: Optional reason for blocking
+            
+        Returns:
+            True if artist was newly blocked
+        """
+        success = self.artist_blocklist.add_artist(artist_name, reason)
+        
+        if success:
+            self._log_operation("block_artist", {
+                "artist": artist_name,
+                "reason": reason or "No reason provided"
+            })
+            print(f"🚫 Blocked artist: '{artist_name}'")
+        else:
+            print(f"⚠️ Artist '{artist_name}' is already blocked")
+        
+        return success
+    
+    def unblock_artist(self, artist_name: str) -> bool:
+        """
+        Remove an artist from the blocklist.
+        
+        Time Complexity: O(1) - HashSet deletion
+        Space Complexity: O(1)
+        
+        Args:
+            artist_name: Name of artist to unblock
+            
+        Returns:
+            True if artist was unblocked
+        """
+        success = self.artist_blocklist.remove_artist(artist_name)
+        
+        if success:
+            self._log_operation("unblock_artist", {"artist": artist_name})
+            print(f"✅ Unblocked artist: '{artist_name}'")
+        else:
+            print(f"⚠️ Artist '{artist_name}' was not in blocklist")
+        
+        return success
+    
+    def is_artist_blocked(self, artist_name: str) -> bool:
+        """
+        Check if an artist is blocked.
+        
+        Time Complexity: O(1) - HashSet membership check
+        Space Complexity: O(1)
+        
+        Args:
+            artist_name: Name of artist to check
+            
+        Returns:
+            True if artist is blocked
+        """
+        return self.artist_blocklist.is_blocked(artist_name)
+    
+    def get_blocked_artists(self) -> List[Dict[str, Any]]:
+        """
+        Get all blocked artists with metadata.
+        
+        Time Complexity: O(n) where n is number of blocked artists
+        Space Complexity: O(n)
+        
+        Returns:
+            List of blocked artist information
+        """
+        return self.artist_blocklist.get_blocked_artists()
+    
+    def block_multiple_artists(self, artist_names: List[str], reason: Optional[str] = None) -> Dict[str, bool]:
+        """
+        Block multiple artists in batch.
+        
+        Time Complexity: O(k) where k is number of artists
+        Space Complexity: O(k)
+        
+        Args:
+            artist_names: List of artist names to block
+            reason: Optional reason for blocking
+            
+        Returns:
+            Dictionary mapping artist names to success status
+        """
+        results = self.artist_blocklist.add_multiple_artists(artist_names, reason)
+        
+        successful_blocks = [name for name, success in results.items() if success]
+        if successful_blocks:
+            self._log_operation("block_multiple_artists", {
+                "artists": successful_blocks,
+                "reason": reason or "No reason provided"
+            })
+            print(f"🚫 Blocked {len(successful_blocks)} artists")
+        
+        return results
+    
+    def get_blocklist_statistics(self) -> Dict[str, Any]:
+        """
+        Get comprehensive blocklist statistics.
+        
+        Time Complexity: O(1)
+        Space Complexity: O(1)
+        
+        Returns:
+            Dictionary containing blocklist statistics
+        """
+        return self.artist_blocklist.get_statistics()
+    
+    # Duration Visualization (Min/Max Heaps + Aggregation)
+    
+    def get_playlist_duration_summary(self, playlist_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Get duration summary for a specific playlist.
+        
+        Time Complexity: O(n) where n is songs in playlist
+        Space Complexity: O(n) for temporary visualizer
+        
+        Args:
+            playlist_id: Playlist to analyze
+            
+        Returns:
+            Dictionary containing duration analytics
+        """
+        if playlist_id not in self.playlists:
+            return None
+        
+        # Create temporary visualizer for this playlist
+        temp_visualizer = PlayDurationVisualizer()
+        
+        # Add all songs from playlist
+        playlist = self.playlists[playlist_id]
+        for song in playlist.get_songs():
+            temp_visualizer.add_song(song)
+        
+        # Generate comprehensive summary
+        stats = temp_visualizer.calculate_statistics()
+        
+        # Get shortest and longest songs
+        shortest_song = temp_visualizer.get_shortest_song()
+        longest_song = temp_visualizer.get_longest_song()
+        
+        return {
+            'playlist_name': playlist.name,
+            'total_duration': stats.total_duration,
+            'total_duration_formatted': temp_visualizer.get_total_duration_formatted(),
+            'song_count': stats.song_count,
+            'average_duration': stats.average_duration,
+            'shortest_song': shortest_song.get_metadata() if shortest_song else None,
+            'longest_song': longest_song.get_metadata() if longest_song else None,
+            'median_duration': stats.median_duration,
+            'standard_deviation': stats.standard_deviation,
+            'duration_distribution': temp_visualizer.get_duration_distribution()
+        }
+    
+    def get_global_duration_summary(self) -> Dict[str, Any]:
+        """
+        Get duration summary for all songs across all playlists.
+        
+        Time Complexity: O(1) - uses global visualizer
+        Space Complexity: O(1)
+        
+        Returns:
+            Dictionary containing global duration analytics
+        """
+        stats = self.duration_visualizer.calculate_statistics()
+        
+        # Get shortest and longest songs
+        shortest_song = self.duration_visualizer.get_shortest_song()
+        longest_song = self.duration_visualizer.get_longest_song()
+        
+        return {
+            'total_duration': stats.total_duration,
+            'total_duration_formatted': self.duration_visualizer.get_total_duration_formatted(),
+            'song_count': stats.song_count,
+            'average_duration': stats.average_duration,
+            'shortest_song': shortest_song.get_metadata() if shortest_song else None,
+            'longest_song': longest_song.get_metadata() if longest_song else None,
+            'median_duration': stats.median_duration,
+            'standard_deviation': stats.standard_deviation,
+            'top_shortest_songs': [song.get_metadata() for song in self.duration_visualizer.get_top_shortest_songs(5)],
+            'top_longest_songs': [song.get_metadata() for song in self.duration_visualizer.get_top_longest_songs(5)],
+            'duration_distribution': self.duration_visualizer.get_duration_distribution(),
+            'performance_metrics': self.duration_visualizer.get_performance_metrics()
+        }
+    
+    def get_playlist_duration_comparison(self) -> List[Dict[str, Any]]:
+        """
+        Compare duration statistics across all playlists.
+        
+        Time Complexity: O(n*m) where n is playlists, m is average songs per playlist
+        Space Complexity: O(n*m) for analysis
+        
+        Returns:
+            List of playlist duration comparisons
+        """
+        comparison_data = []
+        
+        for playlist_id in self.playlists:
+            summary = self.get_playlist_duration_summary(playlist_id)
+            if summary:
+                comparison_data.append(summary)
+        
+        # Sort by total duration (longest first)
+        comparison_data.sort(key=lambda x: x['total_duration'], reverse=True)
+        
+        return comparison_data
+    
+    def find_songs_by_duration_range(self, min_duration: int, max_duration: int) -> List[Dict[str, Any]]:
+        """
+        Find all songs within a specific duration range.
+        
+        Time Complexity: O(n) where n is total songs
+        Space Complexity: O(k) where k is matching songs
+        
+        Args:
+            min_duration: Minimum duration in seconds
+            max_duration: Maximum duration in seconds
+            
+        Returns:
+            List of songs within the duration range
+        """
+        matching_songs = []
+        
+        for playlist in self.playlists.values():
+            for song in playlist.get_songs():
+                if min_duration <= song.duration <= max_duration:
+                    matching_songs.append({
+                        'song': song.get_metadata(),
+                        'playlist': playlist.name,
+                        'duration': song.duration
+                    })
+        
+        # Sort by duration
+        matching_songs.sort(key=lambda x: x['duration'])
+        
+        return matching_songs
+    
+    def optimize_duration_tracking(self) -> Dict[str, Any]:
+        """
+        Optimize the duration visualizer performance.
+        
+        Time Complexity: O(n log n) for heap cleanup
+        Space Complexity: O(n)
+        
+        Returns:
+            Optimization results
+        """
+        return self.duration_visualizer.optimize_performance()
+    
+    def export_specialized_analytics(self) -> Dict[str, Any]:
+        """
+        Export comprehensive analytics from specialized features.
+        
+        Time Complexity: O(n log n) for sorting operations
+        Space Complexity: O(n) for export data
+        
+        Returns:
+            Complete analytics export including blocklist and duration data
+        """
+        return {
+            'blocklist_analytics': {
+                'statistics': self.get_blocklist_statistics(),
+                'blocked_artists': self.get_blocked_artists(),
+                'total_blocked': len(self.artist_blocklist)
+            },
+            'duration_analytics': {
+                'global_summary': self.get_global_duration_summary(),
+                'playlist_comparisons': self.get_playlist_duration_comparison(),
+                'visualization_data': self.duration_visualizer.export_visualization_data()
+            },
+            'system_integration': {
+                'total_playlists': len(self.playlists),
+                'total_operations': self.total_operations,
+                'engine_uptime': (datetime.now() - self.created_at).total_seconds(),
+                'specialized_features_active': True
+            },
+            'export_timestamp': datetime.now().isoformat()
+        }
     
     def __str__(self) -> str:
         """
