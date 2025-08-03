@@ -1,0 +1,35 @@
+"""
+PlayWise Streamlit Application Requirements
+=========================================
+
+This file contains all the required dependencies for running the PlayWise
+Streamlit web application.
+
+Install with: pip install -r requirements.txt
+"""
+
+# Core Streamlit framework
+streamlit>=1.28.0
+
+# Data manipulation and analysis
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Visualization libraries
+plotly>=5.15.0
+
+# Additional utilities (if needed)
+datetime
+
+# Note: The PlayWise engine modules are local imports and don't need to be installed
+# Make sure all the following files are in the same directory:
+# - playwise_engine.py
+# - song.py
+# - playlist_engine.py
+# - playback_history.py
+# - song_rating_tree.py
+# - song_lookup.py
+# - playlist_sorter.py
+# - system_snapshot.py
+# - artist_blocklist.py
+# - duration_visualizer.py
