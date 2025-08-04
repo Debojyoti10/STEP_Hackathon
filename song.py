@@ -42,17 +42,19 @@ class Song:
         self.artist = artist
         self.duration = duration
         self.rating = rating
+        self.play_count = 0  # Track how many times song has been played
         self.added_at = datetime.now()
         self.last_played: Optional[datetime] = None
     
     def play(self):
         """
-        Mark the song as played by updating last_played timestamp.
+        Mark the song as played by updating last_played timestamp and incrementing play count.
         
         Time Complexity: O(1)
         Space Complexity: O(1)
         """
         self.last_played = datetime.now()
+        self.play_count += 1
     
     def set_rating(self, rating: int):
         """
@@ -87,6 +89,7 @@ class Song:
             'artist': self.artist,
             'duration': self.duration,
             'rating': self.rating,
+            'play_count': self.play_count,
             'added_at': self.added_at,
             'last_played': self.last_played
         }

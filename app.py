@@ -62,18 +62,51 @@ def main():
         margin-bottom: 2rem;
     }
     .feature-card {
-        background: #f8f9fa;
-        padding: 1rem;
-        border-radius: 10px;
-        border-left: 4px solid #667eea;
-        margin: 1rem 0;
+        background: #f8f9fa !important;
+        padding: 1.5rem !important;
+        border-radius: 10px !important;
+        border-left: 4px solid #667eea !important;
+        margin: 1rem 0 !important;
+        border: 1px solid #e9ecef !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+    }
+    .feature-card h4 {
+        color: #333 !important;
+        margin-bottom: 0.5rem !important;
+        font-size: 1.1rem !important;
+    }
+    .feature-card p {
+        color: #666 !important;
+        margin: 0.25rem 0 !important;
+        font-size: 0.9rem !important;
+    }
+    .feature-card strong {
+        color: #667eea !important;
     }
     .metric-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 1rem;
-        border-radius: 10px;
-        text-align: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        color: white !important;
+        padding: 1.5rem !important;
+        border-radius: 10px !important;
+        text-align: center !important;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1) !important;
+        border: none !important;
+        margin: 1rem 0 !important;
+    }
+    .metric-card h2 {
+        color: white !important;
+        margin: 0.5rem 0 !important;
+        font-size: 2rem !important;
+    }
+    .metric-card h3 {
+        color: white !important;
+        margin: 0 !important;
+        font-size: 1.5rem !important;
+    }
+    .metric-card p {
+        color: white !important;
+        margin: 0 !important;
+        opacity: 0.9;
     }
     .success-message {
         background: #d4edda;
@@ -88,6 +121,22 @@ def main():
         padding: 1rem;
         border-radius: 5px;
         border: 1px solid #f5c6cb;
+    }
+    /* Override Streamlit's default metric styling */
+    div[data-testid="metric-container"] {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        border: none !important;
+        padding: 1rem !important;
+        border-radius: 10px !important;
+        color: white !important;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1) !important;
+    }
+    div[data-testid="metric-container"] > div {
+        color: white !important;
+    }
+    div[data-testid="metric-container"] label {
+        color: white !important;
+        opacity: 0.9 !important;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -172,41 +221,33 @@ def show_dashboard():
     stats = engine.get_system_statistics()
     
     with col1:
-        st.markdown("""
-        <div class="metric-card">
-            <h3>📋</h3>
-            <h2>{}</h2>
-            <p>Playlists</p>
-        </div>
-        """.format(stats['playlists']['count']), unsafe_allow_html=True)
+        st.metric(
+            label="📋 Playlists", 
+            value=stats['playlists']['count'],
+            help="Total number of playlists in the system"
+        )
     
     with col2:
-        st.markdown("""
-        <div class="metric-card">
-            <h3>🎵</h3>
-            <h2>{}</h2>
-            <p>Total Songs</p>
-        </div>
-        """.format(stats['playlists']['total_songs']), unsafe_allow_html=True)
+        st.metric(
+            label="🎵 Total Songs", 
+            value=stats['playlists']['total_songs'],
+            help="Total number of songs across all playlists"
+        )
     
     with col3:
-        st.markdown("""
-        <div class="metric-card">
-            <h3>⚡</h3>
-            <h2>{}</h2>
-            <p>Operations</p>
-        </div>
-        """.format(stats['engine_info']['total_operations']), unsafe_allow_html=True)
+        st.metric(
+            label="⚡ Operations", 
+            value=stats['engine_info']['total_operations'],
+            help="Total number of operations performed"
+        )
     
     with col4:
         blocked_count = len(engine.get_blocked_artists())
-        st.markdown("""
-        <div class="metric-card">
-            <h3>🚫</h3>
-            <h2>{}</h2>
-            <p>Blocked Artists</p>
-        </div>
-        """.format(blocked_count), unsafe_allow_html=True)
+        st.metric(
+            label="🚫 Blocked Artists", 
+            value=blocked_count,
+            help="Number of artists in the blocklist"
+        )
     
     st.markdown("---")
     
@@ -318,7 +359,11 @@ def show_dashboard():
     with col5:
         if st.button("🎭 Load Demo Data", use_container_width=True):
             with st.spinner("Loading demo data..."):
+                # Clear existing data and reload
+                st.session_state.engine = PlayWiseEngine("PlayWise Web Engine")
+                engine = st.session_state.engine  # Update local reference
                 summary = load_demo_data(engine)
+                
                 st.success(f"✅ Loaded {summary['playlists_created']} playlists with {summary['total_songs']} songs!")
                 st.rerun()
 
@@ -717,15 +762,33 @@ def show_song_search():
     if st.button("🔍 Search", type="primary") and search_query:
         results = []  # Initialize results
         with st.spinner("Searching..."):
+            # Debug information
+            all_songs_count = sum(len(playlist.get_songs()) for playlist in engine.playlists.values())
+            lookup_stats = engine.song_lookup.get_statistics()
+            
+            st.write(f"🔍 Debug Info: {all_songs_count} songs in playlists, {lookup_stats['total_songs']} in search index")
+            
             if search_type == "🎯 Exact Title Search":
                 results = engine.search_songs_by_title(search_query)
+                st.write(f"🎯 Searching for exact title: '{search_query}'")
             elif search_type == "🔍 Partial Title Search":
                 results = engine.search_songs_by_partial_title(search_query)
+                st.write(f"🔍 Searching for partial title: '{search_query}'")
             elif search_type == "🎤 Artist Search":
                 results = engine.search_songs_by_artist(search_query)
+                st.write(f"🎤 Searching for artist: '{search_query}'")
             elif search_type == "🆔 Song ID Search":
                 song = engine.search_song_by_id(search_query)
                 results = [song] if song else []
+                st.write(f"🆔 Searching for song ID: '{search_query}'")
+            
+            # Show indexed titles for debugging
+            if st.checkbox("Show all indexed titles (Debug)"):
+                st.write("📋 All indexed titles:")
+                for title_key in list(engine.song_lookup.title_to_songs.keys())[:10]:  # Show first 10
+                    st.write(f"  - '{title_key}'")
+                if len(engine.song_lookup.title_to_songs) > 10:
+                    st.write(f"  ... and {len(engine.song_lookup.title_to_songs) - 10} more")
         
         # Display results
         if results:

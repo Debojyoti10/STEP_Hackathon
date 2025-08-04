@@ -183,6 +183,39 @@ def add_sample_blocked_artists(engine: PlayWiseEngine) -> int:
     print(f"   ✅ Blocked {blocked_count} artists")
     return blocked_count
 
+def reindex_all_songs(engine: PlayWiseEngine) -> int:
+    """
+    Reindex all songs from all playlists to ensure they're searchable.
+    
+    Args:
+        engine: PlayWise engine instance
+        
+    Returns:
+        Number of songs successfully indexed
+    """
+    print("🔍 Reindexing all songs for search...")
+    
+    # Clear the existing lookup index
+    engine.song_lookup.clear()
+    
+    # Collect all songs from all playlists
+    all_songs = []
+    for playlist_id, playlist in engine.playlists.items():
+        songs = playlist.get_songs()
+        all_songs.extend(songs)
+        print(f"   📋 Playlist '{playlist.name}': {len(songs)} songs")
+    
+    # Add each song to the lookup index
+    indexed_count = 0
+    for song in all_songs:
+        if engine.song_lookup.add_song(song):
+            indexed_count += 1
+        else:
+            print(f"   ⚠️ Failed to index: {song.title}")
+    
+    print(f"   ✅ Successfully indexed {indexed_count}/{len(all_songs)} songs")
+    return indexed_count
+
 def load_demo_data(engine: PlayWiseEngine) -> dict:
     """
     Load complete demo data into the PlayWise engine.
@@ -208,12 +241,16 @@ def load_demo_data(engine: PlayWiseEngine) -> dict:
     # Add blocked artists
     blocked_artists = add_sample_blocked_artists(engine)
     
+    # Ensure all songs are properly indexed in the search system
+    indexed_songs = reindex_all_songs(engine)
+    
     # Summary
     total_songs = sum(len(playlist.get_songs()) for playlist in engine.playlists.values())
     
     summary = {
         "playlists_created": len(playlists),
         "total_songs": total_songs,
+        "indexed_songs": indexed_songs,
         "songs_rated": rated_songs,
         "plays_simulated": plays_simulated,
         "artists_blocked": blocked_artists,
@@ -224,6 +261,7 @@ def load_demo_data(engine: PlayWiseEngine) -> dict:
     print("✅ Demo data loaded successfully!")
     print(f"📋 Playlists: {summary['playlists_created']}")
     print(f"🎵 Songs: {summary['total_songs']}")
+    print(f"🔍 Indexed: {summary['indexed_songs']}")
     print(f"⭐ Rated Songs: {summary['songs_rated']}")
     print(f"⏯️ Play History: {summary['plays_simulated']} plays")
     print(f"🚫 Blocked Artists: {summary['artists_blocked']}")

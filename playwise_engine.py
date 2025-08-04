@@ -161,23 +161,22 @@ class PlayWiseEngine:
         
         if success:
             # Add to lookup system
-            self.song_lookup.add_song(song)
-            
-            # Add to duration visualizer (O(log n) heap operations)
-            self.duration_visualizer.add_song(song)
-            
-            # Sync lookup with playlist
-            self.song_lookup.sync_with_playlist(playlist.get_songs())
-            
-            self._log_operation("add_song", {
-                "playlist_id": playlist_id, 
-                "song_id": song_id, 
-                "title": title,
-                "position": position
-            })
-            
-            print(f"🎵 Added '{title}' by {artist} to playlist '{playlist.name}'")
-            return song_id
+            if self.song_lookup.add_song(song):
+                # Add to duration visualizer (O(log n) heap operations)
+                self.duration_visualizer.add_song(song)
+                
+                self._log_operation("add_song", {
+                    "playlist_id": playlist_id, 
+                    "song_id": song_id, 
+                    "title": title,
+                    "position": position
+                })
+                
+                print(f"🎵 Added '{title}' by {artist} to playlist '{playlist.name}'")
+                return song_id
+            else:
+                print(f"⚠️ Warning: Song '{title}' added to playlist but failed to index in lookup system")
+                return song_id
         
         return None
     
