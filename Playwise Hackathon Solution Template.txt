@@ -1,0 +1,98 @@
+PlayWise Hackathon - Solution Document Template
+Track: DSA - Smart Playlist Management System
+
+1. Student Information
+Field
+Details
+Full Name
+Debojyoti Mondal
+Registration Number
+RA2211026010195
+Department / Branch
+CINTEL/CSE AIML
+Year
+4
+Email ID
+dm4972@srmist.edu.in
+
+
+2. Problem Scope and Track Details
+Section
+Details
+Hackathon Track
+DSA - PlayWise Playlist Engine
+Core Modules Implemented
+✓ (Check all that apply)
+
+✓ Playlist Engine (Linked List)
+
+✓ Playback History (Stack)
+
+✓ Song Rating Tree (BST)
+
+✓ Instant Song Lookup (HashMap)
+
+✓ Time-based Sorting
+
+✓ Space-Time Playback Optimization
+
+✓ System Snapshot Module
+Additional Use Cases Implemented (Optional but Encouraged)
+* Scenario 1: Artist Blocklist System - HashSet-based content filtering across all playlists
+* Scenario 2: Duration Analytics Engine - Min/Max Heap-based real-time duration tracking and visualization
+* Scenario 3: Professional Web Interface - Full-stack Streamlit application with 9 feature pages and real-time analytics
+
+3. Architecture & Design Overview
+* System Architecture Diagram
+(Attach a diagram showing interactions between modules - such as playlist flow, lookup sync, playback operations)
+* High-Level Functional Flow
+(Bullet steps or flowchart showing how user input leads to system output, e.g., song insert ? lookup ? playback ? dashboard)
+
+
+
+4. Core Feature-wise Implementation
+Repeat the following structure for each core feature you implemented.
+Feature: [Insert Feature Name]
+* Scenario Brief
+(Describe the real-world playlist challenge this feature addresses)
+* Data Structures Used
+(e.g., Doubly Linked List, Stack, Hash Map, BST, etc.)
+* Time and Space Complexity
+(Include the Big-O notation for each major function)
+* Sample Input & Output
+(Example inputs and expected outputs, along with a short explanation)
+* Code Snippet
+(Include the key logic - not the entire program)
+* Challenges Faced & How You Solved Them
+(Describe any blockers and your resolution strategy)
+
+5. Additional Use Case Implementation
+Repeat the above feature structure for each additional use case implemented.
+Use Case: [Insert Use Case Name]
+* Scenario Brief
+* Extension Over Which Core Feature
+* New Data Structures or Logic Used
+* Sample Input & Output
+* Code Snippet (if applicable)
+* Challenges Faced & Resolution
+
+6. Testing & Validation
+Category
+Details
+Number of Functional Test Cases Written
+
+Edge Cases Handled
+
+Known Bugs / Incomplete Features (if any)
+
+
+7. Final Thoughts & Reflection
+* Key Learnings from the Hackathon
+(What you learned about data structures, system thinking, or real-world modeling)
+* Strengths of Your Solution
+(Mention performance, modularity, clarity, robustness)
+* Areas for Improvement
+(Things you'd refactor or optimize with more time)
+* Relevance to Your Career Goals
+(How this aligns with roles you're aiming for in backend, product, or system development)
+
